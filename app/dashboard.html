@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B0912">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icons/favicon.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>NEO-SUSU — Mon espace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./neo-susu.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script src="./app.js"></script>
+<style>
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; }
+.welcome-text { font-size: 13px; color: var(--text2); font-weight: 500; }
+.user-name { font-family: var(--ff-s); font-size: 30px; font-weight: 700; line-height: 1.1; background: linear-gradient(135deg, var(--gold-pale), var(--gold)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.plan-banner { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--stroke); border-radius: 18px; padding: 14px 16px; margin-bottom: 18px; cursor: pointer; transition: all .2s; width: 100%; text-align: left; color: var(--text); font-family: var(--ff-b); }
+.plan-banner:hover { border-color: var(--stroke-violet); background: var(--raised); }
+.plan-name { font-size: 13px; font-weight: 800; }
+.plan-fee { font-size: 11px; color: var(--text2); }
+.other-cur { font-size: 12px; color: var(--text2); margin-top: 4px; }
+.plan-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.plan-card { background: var(--card); border: 2px solid var(--stroke); border-radius: 18px; padding: 16px 10px; text-align: center; position: relative; }
+.plan-card.current { border-color: var(--gold); background: rgba(212,175,55,.06); }
+.plan-card .tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--violet); color: #fff; font-size: 8px; font-weight: 800; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.pc-name { font-size: 10px; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+.pc-price { font-family: var(--ff-s); font-size: 24px; font-weight: 700; }
+.pc-per { font-size: 10px; color: var(--text2); margin-bottom: 8px; }
+.pc-comm { font-size: 12px; font-weight: 800; margin-bottom: 6px; }
+.pc-feat { font-size: 10px; color: var(--text2); line-height: 1.6; }
+.pc-feat b { color: var(--text); font-size: 11px; }
+.pc-comm { white-space: nowrap; font-size: 11px !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="brand-row"><img src="./assets/logo-emblem.png" alt="" width="40" height="33"><span>NEOSUSU <small>Tontine</small></span></div>
+  <div class="header">
+    <div>
+      <div class="welcome-text" data-fr="Bonjour 👋" data-en="Hello 👋">Bonjour 👋</div>
+      <div class="user-name" id="userName">…</div>
+      <a class="chip chip-grey" id="kycBadge" href="./kyc.html" style="margin-top:6px;text-decoration:none">…</a>
+    </div>
+    <a href="./profile.html" class="avatar gold lg" id="avatarEl" aria-label="Profil">?</a>
+  </div>
+
+  <button class="plan-banner" id="planBanner" type="button">
+    <span style="font-size:22px">🏷️</span>
+    <div style="flex:1"><div class="plan-name" id="planName"></div><div class="plan-fee" id="planFee"></div></div>
+    <span class="chip" id="planBadge"></span>
+    <span style="color:var(--text3)">›</span>
+  </button>
+
+  <div class="hero-card">
+    <div class="hero-label" data-fr="Total reçu de mes tontines" data-en="Total received from my tontines">Total reçu de mes tontines</div>
+    <div class="hero-amount" id="received">0</div>
+    <div class="other-cur" id="receivedOther"></div>
+    <div class="hero-sub"><span data-fr="Total cotisé :" data-en="Total contributed:">Total cotisé :</span> <span id="contributed">0</span></div>
+    <div class="score-bar"><div class="score-fill" id="scoreBar" style="width:0"></div></div>
+    <div class="hero-sub"><span data-fr="Score NEO" data-en="NEO Score">Score NEO</span> : <strong id="scoreVal">—</strong>/100 · <a href="./mes-donnees.html" style="color:var(--gold-pale);text-decoration:none" data-fr="Comprendre mon score" data-en="Understand my score">Comprendre mon score</a></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-value" id="tontineCount">0</div><div class="stat-label" data-fr="Tontines" data-en="Tontines">Tontines</div></div>
+    <div class="stat-card"><div class="stat-value" id="memberCount">0</div><div class="stat-label" data-fr="Membres" data-en="Members">Membres</div></div>
+    <div class="stat-card"><div class="stat-value" id="nextTurn">—</div><div class="stat-label" data-fr="Mon tour dans" data-en="My turn in">Mon tour dans</div></div>
+  </div>
+
+  <div class="section-title"><span data-fr="Mes tontines" data-en="My tontines">Mes tontines</span></div>
+  <div id="tontinesList">
+    <div class="skel" style="height:96px;margin-bottom:12px"></div>
+    <div class="skel" style="height:96px;margin-bottom:12px"></div>
+  </div>
+
+  <div class="actions">
+    <a href="./create-tontine.html" class="btn btn-primary" data-fr="+ Créer une tontine" data-en="+ Create a tontine">+ Créer une tontine</a>
+    <a href="./join-tontine.html" class="btn btn-secondary" data-fr="Rejoindre" data-en="Join">Rejoindre</a>
+  </div>
+  <div id="adminLink" class="hidden" style="margin-top:12px"><a href="./admin.html" class="btn btn-ghost" data-fr="💻 Espace administrateur" data-en="💻 Admin space">💻 Espace administrateur</a></div>
+  <button class="logout-btn" id="logoutBtn" type="button" data-fr="Se déconnecter" data-en="Sign out">Se déconnecter</button>
+</div>
+
+<!-- Modale des plans -->
+<div class="modal-bg" id="planModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" data-fr="Formules" data-en="Plans">Formules</div>
+    <div class="modal-sub" data-fr="La formule dépend de la taille de ta tontine. Elle est choisie par l'organisateur·rice et s'applique à tous les membres." data-en="The plan depends on the size of your tontine. The organiser picks it and it applies to every member.">La formule dépend de la taille de ta tontine. Elle est choisie par l'organisateur·rice et s'applique à tous les membres.</div>
+    <div class="plan-row">
+      <div class="plan-card" data-plan="free">
+        <div class="pc-name">Free</div><div class="pc-price">0 €</div><div class="pc-per" data-fr="par mois" data-en="per month">par mois</div>
+        <div class="pc-comm" style="color:#F59A9A">1,9 % + 0,30 €</div>
+        <div class="pc-feat"><b data-fr="2 à 6 membres" data-en="2 to 6 members">2 à 6 membres</b><br><span data-fr="1 tontine en cours" data-en="1 ongoing tontine">1 tontine en cours</span></div>
+      </div>
+      <div class="plan-card" data-plan="premium">
+        <div class="tag" data-fr="POPULAIRE" data-en="POPULAR">POPULAIRE</div>
+        <div class="pc-name">Premium</div><div class="pc-price">4,99 €</div><div class="pc-per" data-fr="par mois" data-en="per month">par mois</div>
+        <div class="pc-comm" style="color:var(--gold)">1,2 % + 0,30 €</div>
+        <div class="pc-feat"><b data-fr="7 à 15 membres" data-en="7 to 15 members">7 à 15 membres</b><br><span data-fr="Tontines illimitées" data-en="Unlimited tontines">Tontines illimitées</span></div>
+      </div>
+      <div class="plan-card" data-plan="business">
+        <div class="pc-name">Business</div><div class="pc-price">14,99 €</div><div class="pc-per" data-fr="par mois" data-en="per month">par mois</div>
+        <div class="pc-comm" style="color:var(--em-pale)">0,8 % + 0,30 €</div>
+        <div class="pc-feat"><b data-fr="16 à 50 membres" data-en="16 to 50 members">16 à 50 membres</b><br><span data-fr="Tontines illimitées" data-en="Unlimited tontines">Tontines illimitées</span></div>
+      </div>
+    </div>
+    <div class="fee-box" style="margin-top:6px">
+      <div class="fee-title" data-fr="En plus avec Business" data-en="Extra with Business">En plus avec Business</div>
+      <div class="fee-row"><span data-fr="⭐ Support prioritaire" data-en="⭐ Priority support">⭐ Support prioritaire</span><span class="chip chip-green" data-fr="Inclus" data-en="Included">Inclus</span></div>
+      <div class="fee-row"><span data-fr="🔔 Relances automatiques des retardataires (e-mail et SMS)" data-en="🔔 Automatic reminders for late payers (email and SMS)">🔔 Relances automatiques des retardataires (e-mail et SMS)</span><span class="chip chip-grey" data-fr="Bientôt" data-en="Soon">Bientôt</span></div>
+      <div class="fee-row"><span data-fr="👥 Co-organisateur·rice pour partager la gestion" data-en="👥 Co-organiser to share the management">👥 Co-organisateur·rice pour partager la gestion</span><span class="chip chip-grey" data-fr="Bientôt" data-en="Soon">Bientôt</span></div>
+      <div class="fee-row" style="font-weight:400"><span data-fr="📊 Export Excel des cotisations et versements" data-en="📊 Excel export of contributions and payouts">📊 Export Excel des cotisations et versements</span><span class="chip chip-grey" data-fr="Bientôt" data-en="Soon">Bientôt</span></div>
+    </div>
+    <p class="hint" style="margin:0 0 10px" data-fr="Les frais couvrent le prélèvement bancaire et la sécurisation des fonds par notre prestataire de paiement agréé. Ils s'ajoutent à chaque cotisation." data-en="Fees cover the bank direct debit and the safeguarding of funds by our licensed payment provider. They are added to each contribution.">Les frais couvrent le prélèvement bancaire et la sécurisation des fonds par notre prestataire de paiement agréé. Ils s'ajoutent à chaque cotisation.</p>
+    <div class="info-box gold" style="margin:14px 0" data-fr="Le changement de plan en ligne arrive bientôt. Pour passer Premium ou Business dès maintenant, écris-nous à contact@neosusu.com." data-en="Online plan upgrades are coming soon. To upgrade now, email contact@neosusu.com.">Le changement de plan en ligne arrive bientôt. Pour passer Premium ou Business dès maintenant, écris-nous à contact@neosusu.com.</div>
+    <button class="btn btn-ghost" id="closeModal" type="button" data-fr="Fermer" data-en="Close">Fermer</button>
+  </div>
+</div>
+
+<script>
+NS.boot({ demoBanner: true });
+const t = NS.t, esc = NS.esc;
+const demo = NS.isDemo();
+let state = { profile: null, summary: null, tontines: [] };
+
+function render() {
+  const p = state.profile, s = state.summary;
+  if (!p) return;
+  document.getElementById("userName").textContent = (p.first_name + " " + p.last_name).trim() || p.email;
+  document.getElementById("avatarEl").textContent = (p.first_name || p.email || "?")[0].toUpperCase();
+
+  const kyc = document.getElementById("kycBadge"), ki = NS.kycInfo(p.kyc_status);
+  kyc.className = "chip " + ki.cls; kyc.textContent = ki.text;
+
+  const plan = NS.PLANS[p.plan] || NS.PLANS.free;
+  document.getElementById("planName").textContent = t("Formule " + plan.name + " — frais " + NS.feeLabel(p.plan) + " par cotisation", plan.name + " plan — " + NS.feeLabel(p.plan) + " fee per contribution");
+  document.getElementById("planFee").textContent = p.plan === "free"
+    ? t("Jusqu'à 6 membres. Premium (4,99 €/mois) : 7 à 15 membres · Business (14,99 €/mois) : dès 16", "Up to 6 members. Premium (€4.99/mo): 7–15 members · Business (€14.99/mo): 16+")
+    : t("Merci de ta confiance ✦", "Thank you for your trust ✦");
+  const badge = document.getElementById("planBadge");
+  badge.textContent = plan.name.toUpperCase();
+  badge.className = "chip " + ({ free: "chip-grey", premium: "chip-gold", business: "chip-green" }[p.plan] || "chip-grey");
+  document.querySelectorAll(".plan-card").forEach(c => c.classList.toggle("current", c.dataset.plan === p.plan));
+
+  document.getElementById("scoreVal").textContent = p.score;
+  document.getElementById("scoreBar").style.width = p.score + "%";
+
+  // Montants : devise principale en grand, les autres en dessous
+  const rec = (s.received || []).slice().sort((a, b) => b.total - a.total);
+  document.getElementById("received").textContent = rec.length ? NS.money(rec[0].total, rec[0].currency) : NS.money(0, "EUR");
+  document.getElementById("receivedOther").textContent = rec.slice(1).map(r => "+ " + NS.money(r.total, r.currency)).join("  ");
+  const con = s.contributed || [];
+  document.getElementById("contributed").textContent = con.length ? con.map(r => NS.money(r.total, r.currency)).join(" · ") : NS.money(0, "EUR");
+
+  document.getElementById("tontineCount").textContent = s.tontine_count || 0;
+  document.getElementById("memberCount").textContent = s.member_total || 0;
+  document.getElementById("nextTurn").textContent = s.next_turn == null ? "—" : (s.next_turn === 0 ? t("Ce tour", "Now") : s.next_turn + " " + t("tour" + (s.next_turn > 1 ? "s" : ""), "round" + (s.next_turn > 1 ? "s" : "")));
+  if (p.is_admin) document.getElementById("adminLink").classList.remove("hidden");
+
+  const list = document.getElementById("tontinesList");
+  if (!state.tontines.length) {
+    list.innerHTML = '<div class="empty">' + esc(t("Aucune tontine pour l'instant. Crée la première ou rejoins celle d'un proche avec son code.", "No tontines yet. Create one or join a friend's with their code.")) + "</div>";
+    return;
+  }
+  list.innerHTML = state.tontines.map(x => {
+    const pct = x.status === "waiting"
+      ? Math.round(x.member_count / x.max_members * 100)
+      : Math.round(x.paid_count / x.member_count * 100);
+    const line2 = x.status === "waiting"
+      ? t("Inscriptions : ", "Sign-ups: ") + x.member_count + "/" + x.max_members
+      : x.status === "completed" ? t("Cycle terminé", "Cycle complete")
+      : t("Tour ", "Round ") + x.current_round + "/" + x.member_count + " · " + x.paid_count + "/" + x.member_count + t(" ont payé", " paid");
+    const mine = x.status === "active" && !x.paid_this_round ? ' <span class="chip chip-red">' + esc(t("À payer", "To pay")) + "</span>" : "";
+    return '<a class="tontine-card" href="./tontine-detail.html?id=' + encodeURIComponent(x.id) + '">' +
+      '<div class="tc-head"><div class="tc-name">' + esc(x.name) + "</div><div>" + NS.statusChip(x.status) + mine + "</div></div>" +
+      '<div class="tc-info"><span>' + esc(t("Cotisation", "Contribution")) + " : <strong>" + esc(NS.money(x.amount, x.currency)) + "</strong></span><span>" + esc(NS.freqLabel(x.frequency)) + "</span></div>" +
+      '<div class="tc-info"><span>' + esc(line2) + "</span><span>" + esc(t("Mon tour : ", "My turn: ") + "#" + x.my_turn) + "</span></div>" +
+      '<div class="progress"><div class="progress-fill" style="width:' + pct + '%"></div></div></a>';
+  }).join("");
+}
+
+async function load() {
+  if (demo) {
+    state = { profile: NS.DEMO.profile, summary: NS.DEMO.summary, tontines: NS.DEMO.tontines };
+    return render();
+  }
+  try {
+    await NS.requireAuth();
+    // Invitation ouverte avant inscription → on reprend là où on en était
+    let pending = null;
+    try { pending = sessionStorage.getItem("ns_pending_code"); } catch (e) {}
+    if (pending) return location.replace("./join-tontine.html?code=" + encodeURIComponent(pending));
+    const [profile, summary, tontines] = await Promise.all([NS.getProfile(), NS.rpc("my_summary"), NS.rpc("my_tontines")]);
+    state = { profile, summary: summary || {}, tontines: tontines || [] };
+    render();
+  } catch (err) {
+    if (err.message === "redirect") return;
+    document.getElementById("tontinesList").innerHTML = '<div class="empty">⚠️ ' + esc(NS.errText(err)) + "</div>";
+  }
+}
+
+document.addEventListener("langchange", render);
+document.getElementById("planBanner").addEventListener("click", () => document.getElementById("planModal").classList.add("open"));
+document.getElementById("closeModal").addEventListener("click", () => document.getElementById("planModal").classList.remove("open"));
+document.getElementById("planModal").addEventListener("click", e => { if (e.target.id === "planModal") e.target.classList.remove("open"); });
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  if (confirm(t("Voulez-vous vraiment vous déconnecter ?", "Are you sure you want to sign out?"))) NS.signOut();
+});
+load();
+</script>
+<script src="./neo-rgpd.js"></script>
+</body>
+</html>
